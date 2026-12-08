@@ -1,0 +1,18 @@
+{
+  "name": "app-clima",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aplicativo de Clima em tempo real com Agente de IA (Vercel AI SDK + Open-Meteo)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.12.2",
+    "ai": "^7.1.1",
+    "zod": "^4.6.7"
+  }
+}

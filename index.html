@@ -1,43 +1,220 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aplicativo de Clima</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Clima — Previsão em Tempo Real</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
 </head>
 <body>
-    <div class="container">
-        <h1 class="text-center">Aplicativo de Clima</h1>
-        <div class="my-4">
-            <label for="city" class="form-label">Selecione a cidade:</label>
-            <input type="text" id="city" class="form-control" placeholder="Digite a cidade">
-            <button class="btn" onclick="getWeather()">Buscar</button>
-        </div>
-        <div id="weatherResult" class="text-center"></div>
+    <div class="ambient-glow" id="ambientGlow" aria-hidden="true"></div>
+
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M3 12h2m14 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>
+                        <circle cx="12" cy="12" r="4"/>
+                    </svg>
+                </span>
+                <div class="brand-copy">
+                    <h1 class="brand-title">Clima</h1>
+                    <span class="brand-status" id="statusBadge">Tempo real</span>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <button type="button" class="agent-trigger-btn" id="agentTriggerBtn" aria-haspopup="dialog" aria-controls="agentDrawer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+                    </svg>
+                    <span>Assistente IA</span>
+                </button>
+
+                <div class="segmented-control" role="group" aria-label="Unidade de temperatura" data-active="C">
+                    <span class="segmented-pill" aria-hidden="true"></span>
+                    <button type="button" class="segmented-btn" data-unit="C" aria-pressed="true">°C</button>
+                    <button type="button" class="segmented-btn" data-unit="F" aria-pressed="false">°F</button>
+                </div>
+
+                <button type="button" class="icon-btn" id="themeToggle" aria-label="Alternar tema claro ou escuro" title="Alternar tema">
+                    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                    </svg>
+                    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="layout-grid">
+            <div class="primary-column">
+                <form id="searchForm" class="search-form" novalidate>
+                    <label for="city" class="visually-hidden">Digite o nome da cidade</label>
+                    <div class="search-box">
+                        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path d="m20 20-3.5-3.5"/>
+                        </svg>
+                        <input
+                            type="search"
+                            id="city"
+                            name="city"
+                            class="search-input"
+                            placeholder="Buscar cidade (ex: São Paulo, Tóquio)..."
+                            autocomplete="off"
+                            spellcheck="false"
+                            required
+                            aria-invalid="false"
+                            data-error="searchError"
+                        >
+                        <button type="button" class="clear-btn" id="clearSearch" aria-label="Limpar busca" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
+                        <button type="submit" class="search-btn" id="searchBtn">
+                            <span class="btn-label">Buscar</span>
+                            <span class="btn-spinner" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                    <p id="searchError" class="error-banner" hidden></p>
+                </form>
+
+                <section class="weather-card" id="weatherCard" aria-live="polite" aria-busy="false">
+                    <div class="weather-content" id="weatherResult">
+                        <div class="card-header">
+                            <div>
+                                <div class="location-row">
+                                    <h2 class="city-name" id="cityName">São Paulo</h2>
+                                    <span class="country-pill" id="countryName">Brasil</span>
+                                </div>
+                                <p class="local-meta" id="localTime">Carregando horário local...</p>
+                            </div>
+                            <div class="condition-badge" id="conditionBadge">
+                                <span class="condition-icon-sm" id="conditionIconSm" aria-hidden="true"></span>
+                                <span id="conditionText">Céu limpo</span>
+                            </div>
+                        </div>
+
+                        <div class="hero-temp-row">
+                            <div class="temp-block">
+                                <span class="temp-value tabular" id="tempValue">22°</span>
+                                <div class="temp-range tabular" id="tempRange">
+                                    <span>Máx <strong id="tempMax">26°</strong></span>
+                                    <span class="dot-sep" aria-hidden="true">·</span>
+                                    <span>Mín <strong id="tempMin">17°</strong></span>
+                                </div>
+                            </div>
+                            <div class="hero-illustration" id="heroIllustration" aria-hidden="true"></div>
+                        </div>
+
+                        <div class="metrics-grid">
+                            <div class="metric-tile">
+                                <span class="metric-label">Sensação</span>
+                                <span class="metric-value tabular" id="feelsLike">23°</span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-label">Umidade</span>
+                                <span class="metric-value tabular" id="humidityValue">64%</span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-label">Vento</span>
+                                <span class="metric-value tabular" id="windValue">14 km/h</span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-label">Chuva</span>
+                                <span class="metric-value tabular" id="precipValue">0 mm</span>
+                            </div>
+                        </div>
+
+                        <div class="forecast-section">
+                            <div class="section-header">
+                                <h3 class="section-title">Próximos 5 dias</h3>
+                            </div>
+                            <div class="forecast-list" id="forecastList"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="capitals-panel" aria-labelledby="capitalsHeading">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title" id="capitalsHeading">Capitais</h2>
+                        <p class="panel-subtitle">Acesso rápido em tempo real</p>
+                    </div>
+                </div>
+                <div class="capitals-list" id="capitalsList" role="list"></div>
+            </aside>
+        </main>
     </div>
 
-    <div class="right-section">
-        <div class="weather-table">
-            <div class="weather-row">
-                <div class="weather-cell">São Paulo</div>
-                <div class="weather-cell">20°C</div>
-            </div>
-            <div class="weather-row">
-                <div class="weather-cell">Rio de Janeiro</div>
-                <div class="weather-cell">25°C</div>
-            </div>
-            <div class="weather-row">
-                <div class="weather-cell">Belo Horizonte</div>
-                <div class="weather-cell">22°C</div>
-            </div>
-        </div>
-        <div class="image-container">
-            <img src="fundo.jpg" alt="Imagem de fundo">
-        </div>
-    </div>
+    <dialog id="agentDrawer" class="agent-drawer" aria-labelledby="agentDrawerTitle">
+        <div class="drawer-surface">
+            <header class="drawer-header">
+                <div class="drawer-title-group">
+                    <span class="drawer-badge-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="drawer-title" id="agentDrawerTitle">Assistente de Clima</h2>
+                        <p class="drawer-subtitle" id="agentModeLabel">Vercel AI SDK · Tempo real</p>
+                    </div>
+                </div>
+                <button type="button" class="icon-btn drawer-close-btn" id="closeAgentBtn" aria-label="Fechar assistente">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </header>
 
+            <div class="chat-thread" id="chatThread" role="log" aria-live="polite">
+                <div class="chat-welcome" id="chatWelcome">
+                    <p class="welcome-title">Pergunte qualquer coisa sobre o tempo</p>
+                    <p class="welcome-desc">Consulto previsões reais, comparo destinos e sugiro roupas ou melhores horários para sair.</p>
+                    <div class="prompt-chips" id="promptChips">
+                        <button type="button" class="prompt-chip" data-prompt="Que roupa devo usar hoje e o que levar ao sair?">Que roupa usar hoje?</button>
+                        <button type="button" class="prompt-chip" data-prompt="Vai chover nos próximos dias? Como fica a previsão?">Vai chover nos próximos dias?</button>
+                        <button type="button" class="prompt-chip" data-prompt="Compare o clima agora entre São Paulo, Lisboa e Tóquio.">Comparar SP, Lisboa e Tóquio</button>
+                        <button type="button" class="prompt-chip" data-prompt="O tempo hoje está bom para caminhar ou correr ao ar livre?">Bom para atividades ao ar livre?</button>
+                    </div>
+                </div>
+            </div>
+
+            <form class="chat-composer" id="chatForm" novalidate>
+                <label for="chatInput" class="visually-hidden">Mensagem para o Assistente de Clima</label>
+                <div class="composer-box">
+                    <input
+                        type="text"
+                        id="chatInput"
+                        class="composer-input"
+                        placeholder="Pergunte sobre roupas, chuva ou cidades..."
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="composer-send-btn" id="chatSendBtn" aria-label="Enviar pergunta">
+                        <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m5 12 7-7 7 7M12 19V5"/>
+                        </svg>
+                        <svg class="stop-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <rect x="7" y="7" width="10" height="10" rx="2"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <div id="srAnnouncer" class="visually-hidden" aria-live="polite"></div>
     <script src="script.js"></script>
 </body>
 </html>
