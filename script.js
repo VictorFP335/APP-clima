@@ -695,17 +695,38 @@ function syncUnitUI() {
     });
 }
 
-/* Theme Management (System-aware + Manual Override) */
+/* Theme Management (System-aware + Manual Override + Mobile Status Bar Sync) */
+function syncMetaThemeColor() {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const currentAttr = document.documentElement.dataset.theme;
+    const isDark = currentAttr === 'dark' || (!currentAttr && mq.matches);
+    const hex = isDark ? '#0b0d11' : '#f6f7f9';
+
+    const lightMeta = document.getElementById('themeColorLight');
+    const darkMeta = document.getElementById('themeColorDark');
+    if (currentAttr === 'light' || currentAttr === 'dark') {
+        lightMeta?.removeAttribute('media');
+        if (lightMeta) lightMeta.content = hex;
+        if (darkMeta) darkMeta.content = hex;
+    } else {
+        lightMeta?.setAttribute('media', '(prefers-color-scheme: light)');
+        if (lightMeta) lightMeta.content = '#f6f7f9';
+        if (darkMeta) darkMeta.content = '#0b0d11';
+    }
+}
+
 function initTheme() {
     const saved = localStorage.getItem('clima-theme');
     if (saved === 'light' || saved === 'dark') {
         document.documentElement.dataset.theme = saved;
     }
+    syncMetaThemeColor();
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', () => {
         if (!localStorage.getItem('clima-theme')) {
             delete document.documentElement.dataset.theme;
+            syncMetaThemeColor();
         }
     });
 
@@ -716,6 +737,7 @@ function initTheme() {
         const nextTheme = isCurrentlyDark ? 'light' : 'dark';
         document.documentElement.dataset.theme = nextTheme;
         localStorage.setItem('clima-theme', nextTheme);
+        syncMetaThemeColor();
     });
 }
 
@@ -1060,3 +1082,94 @@ function initAgentDrawer() {
 }
 
 initAgentDrawer();
+
+
+/* ==========================================================================
+   PWA Service Worker & Progressive Install Control
+   - Uses Web Install API (navigator.install) when supported
+   - Falls back to beforeinstallprompt in Chromium browsers
+   - Stays hidden in standalone mode or browsers with their own native menu
+   ========================================================================== */
+
+function initPwa() {
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch((err) => {
+                console.warn('Service worker registration skipped:', err);
+            });
+        });
+    }
+
+    const installButton = document.getElementById('installAppBtn');
+    const installStatus = document.getElementById('installStatus');
+    if (!installButton || !installStatus) return;
+
+    const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+    if (isStandalone) return;
+
+    const supportsWebInstall = typeof Navigator.prototype.install === 'function';
+    let deferredInstallPrompt;
+
+    if (supportsWebInstall) {
+        installButton.hidden = false;
+    }
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        if (!supportsWebInstall) {
+            installButton.hidden = false;
+        }
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = undefined;
+        installStatus.textContent = 'Aplicativo Clima instalado.';
+        if (document.activeElement === installButton) {
+            installStatus.focus();
+        }
+        installButton.hidden = true;
+    });
+
+    installButton.addEventListener('click', async () => {
+        if (installButton.getAttribute('aria-disabled') === 'true') {
+            return;
+        }
+        installButton.setAttribute('aria-disabled', 'true');
+
+        try {
+            if (supportsWebInstall) {
+                await navigator.install();
+                installStatus.textContent = 'O aplicativo foi instalado ou aberto.';
+                installStatus.focus();
+                installButton.hidden = true;
+            } else if (deferredInstallPrompt) {
+                const promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = undefined;
+                await promptEvent.prompt();
+                const { outcome } = await promptEvent.userChoice;
+                installStatus.textContent =
+                    outcome === 'accepted'
+                        ? 'O aplicativo foi instalado.'
+                        : 'Instalação cancelada.';
+                if (!deferredInstallPrompt) {
+                    installStatus.focus();
+                    installButton.hidden = true;
+                }
+            }
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                installStatus.textContent = 'Instalação cancelada.';
+            } else {
+                installStatus.textContent = 'Não foi possível iniciar a instalação.';
+                console.error(error);
+            }
+        } finally {
+            installButton.removeAttribute('aria-disabled');
+        }
+    });
+}
+
+initPwa();

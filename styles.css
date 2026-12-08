@@ -262,13 +262,16 @@ body {
   --glow-secondary: rgba(59, 130, 246, 0.14);
 }
 
-/* App Shell Layout */
+/* App Shell Layout (with standalone mobile safe-area insets) */
 .app-shell {
   position: relative;
   z-index: 1;
   max-inline-size: 66rem;
   margin-inline: auto;
-  padding: clamp(1rem, 2.5vw, 2.25rem) clamp(1rem, 3vw, 2rem) 3rem;
+  padding-block-start: calc(clamp(1rem, 2.5vw, 2.25rem) + env(safe-area-inset-top, 0px));
+  padding-block-end: calc(3rem + env(safe-area-inset-bottom, 0px));
+  padding-inline-start: calc(clamp(1rem, 3vw, 2rem) + env(safe-area-inset-left, 0px));
+  padding-inline-end: calc(clamp(1rem, 3vw, 2rem) + env(safe-area-inset-right, 0px));
 }
 
 /* Top Bar */
@@ -1550,8 +1553,59 @@ body {
 
 /* Concentric Chat Composer: Outer 14px = Inner 10px + 4px padding */
 .chat-composer {
-  padding: 0.75rem 1rem 1rem;
+  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 -1px 0 rgba(128, 128, 138, 0.1);
+}
+
+/* PWA Install Button */
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.375rem;
+  padding: 0.45rem 0.825rem;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+.install-btn[hidden] {
+  display: none;
+}
+
+.install-btn[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.install-btn svg {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+}
+
+.install-btn:active {
+  scale: 0.96;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .install-btn:hover {
+    background: var(--accent-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-btn:active {
+    scale: none;
+  }
 }
 
 .composer-box {
